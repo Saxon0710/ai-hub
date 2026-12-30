@@ -7,9 +7,9 @@
 
 services:
   app:
-    image: ai-hub-api:latest # 自建镜像 tag；改为私有仓库地址即可拉取部署
-    # build: # 需要本地构建镜像时取消注释
-    #   context: .
+    image: ${AI_HUB_IMAGE:-ai-hub-api:latest} # 本地构建默认 tag；设为 ghcr.io/saxon0710/ai-hub:latest 可拉取已发布镜像
+    build: # 本地构建：docker compose up -d --build
+      context: .
     container_name: ai-hub-api
     restart: always
     command: --log-dir /app/logs
