@@ -1,0 +1,18 @@
+# File path: /etc/systemd/system/ai-hub.service
+# sudo systemctl daemon-reload
+# sudo systemctl enable --now ai-hub
+# sudo systemctl status ai-hub
+[Unit]
+Description=AI Hub Service
+After=network.target
+
+[Service]
+User=ubuntu  # 注意修改用户名
+WorkingDirectory=/opt/ai-hub  # 注意修改路径
+ExecStart=/opt/ai-hub/ai-hub --port 3000 --log-dir /opt/ai-hub/logs  # 注意修改路径和端口号
+Environment=THEME=berry
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
