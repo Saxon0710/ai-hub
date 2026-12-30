@@ -1,27 +1,43 @@
-version: '3.4'
+# 生产部署模板：AI Hub API + MySQL + Redis
+# 使用方法：
+#   1. cp .env.example .env 并填写密码/密钥
+#   2. docker compose build app   # 构建自有品牌镜像（或使用已推送的镜像）
+#   3. docker compose up -d
+#   4. 建议前置 Nginx/Caddy 做 HTTPS 反代，届时注释掉 app 的 ports 暴露
 
 services:
-  one-api:
-    image: "${REGISTRY:-docker.io}/justsong/one-api:latest"
-    container_name: one-api
+  app:
+    image: ai-hub-api:latest # 自建镜像 tag；改为私有仓库地址即可拉取部署
+    # build: # 需要本地构建镜像时取消注释
+    #   context: .
+    container_name: ai-hub-api
     restart: always
     command: --log-dir /app/logs
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000" # 只绑定本机回环，由反代对外；直连场景改回 "3000:3000"
     volumes:
       - ./data/oneapi:/data
       - ./logs:/app/logs
     environment:
-      - SQL_DSN=oneapi:123456@tcp(db:3306)/one-api  # 修改此行，或注释掉以使用 SQLite 作为数据库
+      - SQL_DSN=${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(db:3306)/${MYSQL_DATABASE}
       - REDIS_CONN_STRING=redis://redis
-      - SESSION_SECRET=random_string  # 修改为随机字符串
+      - SESSION_SECRET=${SESSION_SECRET} # 多节点部署时所有节点必须一致
+      - MEMORY_CACHE_ENABLED=true
       - TZ=Asia/Shanghai
-#      - NODE_TYPE=slave  # 多机部署时从节点取消注释该行
-#      - SYNC_FREQUENCY=60  # 需要定期从数据库加载数据时取消注释该行
-#      - FRONTEND_BASE_URL=https://openai.justsong.cn  # 多机部署时从节点取消注释该行
+      # ---- 渠道维护：定期测活并自动禁用失败渠道（单位：分钟，0 关闭）----
+      # - CHANNEL_TEST_FREQUENCY=1440
+      # - CHANNEL_UPDATE_FREQUENCY=1440
+      # ---- 全局限流（次/小时，0 关闭）----
+      # - GLOBAL_API_RATE_LIMIT=0
+      # - GLOBAL_WEB_RATE_LIMIT=0
+      # ---- 多机部署从节点 ----
+      # - NODE_TYPE=slave
+      # - SYNC_FREQUENCY=60
     depends_on:
-      - redis
-      - db
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
     healthcheck:
       test: [ "CMD-SHELL", "wget -q -O - http://localhost:3000/api/status | grep -o '\"success\":\\s*true' | awk -F: '{print $2}'" ]
       interval: 30s
@@ -29,21 +45,30 @@ services:
       retries: 3
 
   redis:
-    image: "${REGISTRY:-docker.io}/redis:latest"
-    container_name: redis
+    image: redis:7.2-alpine
+    container_name: ai-hub-redis
     restart: always
+    command: redis-server --appendonly yes # AOF 持久化，重启不丢缓存数据
+    volumes:
+      - ./data/redis:/data
+    # 不对宿主机暴露端口，仅容器网络内访问
 
   db:
-    image: "${REGISTRY:-docker.io}/mysql:8.2.0"
+    image: mysql:8.2.0
+    container_name: ai-hub-mysql
     restart: always
-    container_name: mysql
     volumes:
-      - ./data/mysql:/var/lib/mysql  # 挂载目录，持久化存储
-    ports:
-      - '3306:3306'
+      - ./data/mysql:/var/lib/mysql
     environment:
-      TZ: Asia/Shanghai   # 设置时区
-      MYSQL_ROOT_PASSWORD: 'OneAPI@justsong' # 设置 root 用户的密码
-      MYSQL_USER: oneapi   # 创建专用用户
-      MYSQL_PASSWORD: '123456'    # 设置专用用户密码
-      MYSQL_DATABASE: one-api   # 自动创建数据库
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    # 不对宿主机暴露 3306，仅容器网络内访问；需要远程连库时再单独开放
+    healthcheck:
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
