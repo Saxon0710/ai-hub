@@ -61,6 +61,13 @@ var ModelRatio = map[string]float64{
 	"o1-mini-2024-09-12":      1.5,
 	"o3-mini":                 1.5, // $3.00 / 1M input tokens
 	"o3-mini-2025-01-31":      1.5,
+	"gpt-4.1":                 1,    // $2.00 / 1M input tokens
+	"gpt-4.1-mini":            0.2,  // $0.40 / 1M input tokens
+	"gpt-4.1-nano":            0.05, // $0.10 / 1M input tokens
+	"o3":                      1,    // $2.00 / 1M input tokens
+	"o3-2025-04-16":           1,
+	"o4-mini":                 0.55, // $1.10 / 1M input tokens
+	"o4-mini-2025-04-16":      0.55,
 	"davinci-002":             1,   // $0.002 / 1K tokens
 	"babbage-002":             0.2, // $0.0004 / 1K tokens
 	"text-ada-001":            0.2,
@@ -99,6 +106,15 @@ var ModelRatio = map[string]float64{
 	"claude-3-5-sonnet-20241022": 3.0 / 1000 * USD,
 	"claude-3-5-sonnet-latest":   3.0 / 1000 * USD,
 	"claude-3-opus-20240229":     15.0 / 1000 * USD,
+	// Claude 4 family
+	"claude-sonnet-4-20250514": 3.0 / 1000 * USD, // $3.00 / 1M input tokens
+	"claude-sonnet-4":          3.0 / 1000 * USD,
+	"claude-sonnet-4-5":        3.0 / 1000 * USD,  // $3.00 / 1M input tokens
+	"claude-opus-4-20250514":   15.0 / 1000 * USD, // $15.00 / 1M input tokens
+	"claude-opus-4":            15.0 / 1000 * USD,
+	"claude-opus-4-1-20250805": 15.0 / 1000 * USD,
+	"claude-opus-4-1":          15.0 / 1000 * USD,
+	"claude-haiku-4-5":         1.0 / 1000 * USD, // $1.00 / 1M input tokens
 	// https://cloud.baidu.com/doc/WENXINWORKSHOP/s/hlrk4akp7
 	"ERNIE-4.0-8K":       0.120 * RMB,
 	"ERNIE-3.5-8K":       0.012 * RMB,
@@ -135,6 +151,14 @@ var ModelRatio = map[string]float64{
 	"gemini-2.0-flash-lite-preview-02-05": 0.075 * MILLI_USD,
 	"gemini-2.0-flash-thinking-exp-01-21": 0.075 * MILLI_USD,
 	"gemini-2.0-pro-exp-02-05":            1.25 * MILLI_USD,
+	// Gemini 2.5
+	"gemini-2.5-pro":                      1.25 * MILLI_USD, // $1.25 / 1M input tokens (<=200k)
+	"gemini-2.5-pro-002":                  1.25 * MILLI_USD,
+	"gemini-2.5-pro-preview-06-05":        1.25 * MILLI_USD,
+	"gemini-2.5-flash":                    0.30 * MILLI_USD, // $0.30 / 1M input tokens
+	"gemini-2.5-flash-preview-05-20":      0.30 * MILLI_USD,
+	"gemini-2.5-flash-lite":               0.10 * MILLI_USD, // $0.10 / 1M input tokens
+	"gemini-2.5-flash-lite-preview-06-17": 0.10 * MILLI_USD,
 	"aqa":                                 1,
 	// https://open.bigmodel.cn/pricing
 	"glm-zero-preview": 0.01 * RMB,
@@ -150,42 +174,48 @@ var ModelRatio = map[string]float64{
 	"glm-4v-plus":      0.004 * RMB,
 	"glm-4v":           0.05 * RMB,
 	"glm-4v-flash":     0,
-	"cogview-3-plus":   0.06 * RMB,
-	"cogview-3":        0.1 * RMB,
-	"cogview-3-flash":  0,
-	"cogviewx":         0.5 * RMB,
-	"cogviewx-flash":   0,
-	"charglm-4":        0.001 * RMB,
-	"emohaa":           0.015 * RMB,
-	"codegeex-4":       0.0001 * RMB,
-	"embedding-2":      0.0005 * RMB,
-	"embedding-3":      0.0005 * RMB,
+	// GLM 4.5 / 4.6
+	"glm-4.5":         0.004 * RMB,  // ¥4 / 1M input tokens
+	"glm-4.5-air":     0.0008 * RMB, // ¥0.8 / 1M input tokens
+	"glm-4.6":         0.004 * RMB,  // 与 glm-4.5 旗舰同价
+	"cogview-3-plus":  0.06 * RMB,
+	"cogview-3":       0.1 * RMB,
+	"cogview-3-flash": 0,
+	"cogviewx":        0.5 * RMB,
+	"cogviewx-flash":  0,
+	"charglm-4":       0.001 * RMB,
+	"emohaa":          0.015 * RMB,
+	"codegeex-4":      0.0001 * RMB,
+	"embedding-2":     0.0005 * RMB,
+	"embedding-3":     0.0005 * RMB,
 	// https://help.aliyun.com/zh/dashscope/developer-reference/tongyi-thousand-questions-metering-and-billing
-	"qwen-turbo":                    0.0003 * RMB,
-	"qwen-turbo-latest":             0.0003 * RMB,
-	"qwen-plus":                     0.0008 * RMB,
-	"qwen-plus-latest":              0.0008 * RMB,
-	"qwen-max":                      0.0024 * RMB,
-	"qwen-max-latest":               0.0024 * RMB,
-	"qwen-max-longcontext":          0.0005 * RMB,
-	"qwen-vl-max":                   0.003 * RMB,
-	"qwen-vl-max-latest":            0.003 * RMB,
-	"qwen-vl-plus":                  0.0015 * RMB,
-	"qwen-vl-plus-latest":           0.0015 * RMB,
-	"qwen-vl-ocr":                   0.005 * RMB,
-	"qwen-vl-ocr-latest":            0.005 * RMB,
-	"qwen-audio-turbo":              1.4286,
-	"qwen-math-plus":                0.004 * RMB,
-	"qwen-math-plus-latest":         0.004 * RMB,
-	"qwen-math-turbo":               0.002 * RMB,
-	"qwen-math-turbo-latest":        0.002 * RMB,
-	"qwen-coder-plus":               0.0035 * RMB,
-	"qwen-coder-plus-latest":        0.0035 * RMB,
-	"qwen-coder-turbo":              0.002 * RMB,
-	"qwen-coder-turbo-latest":       0.002 * RMB,
-	"qwen-mt-plus":                  0.015 * RMB,
-	"qwen-mt-turbo":                 0.001 * RMB,
-	"qwq-32b-preview":               0.002 * RMB,
+	"qwen-turbo":              0.0003 * RMB,
+	"qwen-turbo-latest":       0.0003 * RMB,
+	"qwen-plus":               0.0008 * RMB,
+	"qwen-plus-latest":        0.0008 * RMB,
+	"qwen-max":                0.0024 * RMB,
+	"qwen-max-latest":         0.0024 * RMB,
+	"qwen-max-longcontext":    0.0005 * RMB,
+	"qwen-vl-max":             0.003 * RMB,
+	"qwen-vl-max-latest":      0.003 * RMB,
+	"qwen-vl-plus":            0.0015 * RMB,
+	"qwen-vl-plus-latest":     0.0015 * RMB,
+	"qwen-vl-ocr":             0.005 * RMB,
+	"qwen-vl-ocr-latest":      0.005 * RMB,
+	"qwen-audio-turbo":        1.4286,
+	"qwen-math-plus":          0.004 * RMB,
+	"qwen-math-plus-latest":   0.004 * RMB,
+	"qwen-math-turbo":         0.002 * RMB,
+	"qwen-math-turbo-latest":  0.002 * RMB,
+	"qwen-coder-plus":         0.0035 * RMB,
+	"qwen-coder-plus-latest":  0.0035 * RMB,
+	"qwen-coder-turbo":        0.002 * RMB,
+	"qwen-coder-turbo-latest": 0.002 * RMB,
+	"qwen-mt-plus":            0.015 * RMB,
+	"qwen-mt-turbo":           0.001 * RMB,
+	"qwq-32b-preview":         0.002 * RMB,
+	// Qwen3
+	"qwen3-235b-a22b":               0.002 * RMB, // ¥4 / 1M input tokens（非思考模式价）
 	"qwen2.5-72b-instruct":          0.004 * RMB,
 	"qwen2.5-32b-instruct":          0.03 * RMB,
 	"qwen2.5-14b-instruct":          0.001 * RMB,
@@ -630,6 +660,30 @@ var CompletionRatio = map[string]float64{
 	// deepseek
 	"deepseek-chat":     0.28 / 0.14,
 	"deepseek-reasoner": 2.19 / 0.55,
+	"deepseek-r1":       4, // ¥16 / ¥4 per 1M tokens
+	// OpenAI 2025（补全价 / 输入价）
+	"gpt-4.1":      4, // $8 / $2
+	"gpt-4.1-mini": 4, // $1.6 / $0.4
+	"gpt-4.1-nano": 4, // $0.4 / $0.1
+	"o3":           4, // $8 / $2
+	"o3-mini":      4, // $4.4 / $1.1
+	"o4-mini":      4, // $4.4 / $1.1
+	// Claude 4 family（输出/输入 = 5）
+	"claude-sonnet-4":   5, // $15 / $3
+	"claude-sonnet-4-5": 5,
+	"claude-opus-4":     5, // $75 / $15
+	"claude-opus-4-1":   5,
+	"claude-haiku-4-5":  5, // $5 / $1
+	// Gemini 2.5
+	"gemini-2.5-pro":        8,    // $10 / $1.25
+	"gemini-2.5-flash":      8.33, // $2.50 / $0.30
+	"gemini-2.5-flash-lite": 4,    // $0.40 / $0.10
+	// GLM 4.5 / 4.6
+	"glm-4.5":     4,   // ¥16 / ¥4
+	"glm-4.5-air": 2.5, // ¥2 / ¥0.8
+	"glm-4.6":     4,
+	// Qwen3
+	"qwen3-235b-a22b": 3, // ¥12 / ¥4
 }
 
 var (
@@ -751,6 +805,9 @@ func GetCompletionRatio(name string, channelType int) float64 {
 		return 4.0 / 3.0
 	}
 	if strings.HasPrefix(name, "gpt-4") {
+		if strings.HasPrefix(name, "gpt-4.1") {
+			return 4
+		}
 		if strings.HasPrefix(name, "gpt-4o") {
 			if name == "gpt-4o-2024-05-13" {
 				return 3
@@ -767,10 +824,17 @@ func GetCompletionRatio(name string, channelType int) float64 {
 	if strings.HasPrefix(name, "o1") {
 		return 4
 	}
+	// o3 / o4-mini share the same 1:4 input/output pricing
+	if strings.HasPrefix(name, "o3") || strings.HasPrefix(name, "o4-") {
+		return 4
+	}
 	if name == "chatgpt-4o-latest" {
 		return 3
 	}
-	if strings.HasPrefix(name, "claude-3") {
+	if strings.HasPrefix(name, "claude-3") ||
+		strings.HasPrefix(name, "claude-opus-4") ||
+		strings.HasPrefix(name, "claude-sonnet-4") ||
+		strings.HasPrefix(name, "claude-haiku-4") {
 		return 5
 	}
 	if strings.HasPrefix(name, "claude-") {
@@ -778,6 +842,15 @@ func GetCompletionRatio(name string, channelType int) float64 {
 	}
 	if strings.HasPrefix(name, "mistral-") {
 		return 3
+	}
+	if strings.HasPrefix(name, "gemini-2.5-pro") {
+		return 8
+	}
+	if strings.HasPrefix(name, "gemini-2.5-flash-lite") {
+		return 4
+	}
+	if strings.HasPrefix(name, "gemini-2.5-flash") {
+		return 8.33
 	}
 	if strings.HasPrefix(name, "gemini-") {
 		return 3
