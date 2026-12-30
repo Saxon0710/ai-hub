@@ -2,6 +2,7 @@ package controller
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/gin-contrib/sessions"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 
 	"github.com/songquanpeng/one-api/common"
 	"github.com/songquanpeng/one-api/common/config"
@@ -21,6 +23,33 @@ import (
 type LoginRequest struct {
 	Username string `json:"username"`
 	Password string `json:"password"`
+}
+
+// userValidationError 将用户字段校验失败转为可读提示，避免只返回笼统的「无效的输入」
+func userValidationError(c *gin.Context, err error) string {
+	var validationErrors validator.ValidationErrors
+	if errors.As(err, &validationErrors) && len(validationErrors) > 0 {
+		fieldError := validationErrors[0]
+		switch fieldError.Field() {
+		case "Username":
+			if fieldError.Tag() == "max" {
+				return fmt.Sprintf("用户名长度不能超过 %s 个字符", fieldError.Param())
+			}
+		case "Password":
+			if fieldError.Tag() == "min" || fieldError.Tag() == "max" {
+				return "密码长度需为 8-20 位"
+			}
+		case "DisplayName":
+			if fieldError.Tag() == "max" {
+				return fmt.Sprintf("显示名称长度不能超过 %s 个字符", fieldError.Param())
+			}
+		case "Email":
+			if fieldError.Tag() == "max" {
+				return fmt.Sprintf("邮箱长度不能超过 %s 个字符", fieldError.Param())
+			}
+		}
+	}
+	return i18n.Translate(c, "invalid_input")
 }
 
 func Login(c *gin.Context) {
@@ -138,7 +167,7 @@ func Register(c *gin.Context) {
 	if err := common.Validate.Struct(&user); err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
-			"message": i18n.Translate(c, "invalid_input"),
+			"message": userValidationError(c, err),
 		})
 		return
 	}
@@ -381,7 +410,7 @@ func UpdateUser(c *gin.Context) {
 	if err := common.Validate.Struct(&updatedUser); err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
-			"message": i18n.Translate(c, "invalid_input"),
+			"message": userValidationError(c, err),
 		})
 		return
 	}
@@ -445,7 +474,7 @@ func UpdateSelf(c *gin.Context) {
 	if err := common.Validate.Struct(&user); err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
-			"message": "输入不合法 " + err.Error(),
+			"message": userValidationError(c, err),
 		})
 		return
 	}
@@ -552,7 +581,7 @@ func CreateUser(c *gin.Context) {
 	if err := common.Validate.Struct(&user); err != nil {
 		c.JSON(http.StatusOK, gin.H{
 			"success": false,
-			"message": i18n.Translate(c, "invalid_input"),
+			"message": userValidationError(c, err),
 		})
 		return
 	}

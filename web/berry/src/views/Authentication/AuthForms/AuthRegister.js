@@ -106,8 +106,11 @@ const RegisterForm = ({ ...others }) => {
           submit: null
         }}
         validationSchema={Yup.object().shape({
-          username: Yup.string().max(255).required('用户名是必填项'),
-          password: Yup.string().max(255).required('密码是必填项'),
+          username: Yup.string().max(64, '用户名不能超过 64 个字符').required('用户名是必填项'),
+          password: Yup.string()
+            .min(8, '密码长度不能少于 8 位')
+            .max(20, '密码长度不能超过 20 位')
+            .required('密码是必填项'),
           confirmPassword: Yup.string()
             .required('确认密码是必填项')
             .oneOf([Yup.ref('password'), null], '两次输入的密码不一致'),
@@ -145,10 +148,12 @@ const RegisterForm = ({ ...others }) => {
                 onChange={handleChange}
                 inputProps={{ autoComplete: 'username' }}
               />
-              {touched.username && errors.username && (
+              {touched.username && errors.username ? (
                 <FormHelperText error id="standard-weight-helper-text--register">
                   {errors.username}
                 </FormHelperText>
+              ) : (
+                <FormHelperText id="standard-weight-helper-text--register">可使用邮箱作为用户名，最长 64 个字符</FormHelperText>
               )}
             </FormControl>
 
