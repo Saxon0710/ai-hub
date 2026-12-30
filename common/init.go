@@ -18,10 +18,10 @@ var (
 )
 
 func printHelp() {
-	fmt.Println("One API " + Version + " - All in one API service for OpenAI API.")
-	fmt.Println("Copyright (C) 2023 JustSong. All rights reserved.")
-	fmt.Println("GitHub: https://github.com/songquanpeng/one-api")
-	fmt.Println("Usage: one-api [--port <port>] [--log-dir <log directory>] [--version] [--help]")
+	fmt.Println("AI Hub " + Version + " - Unified LLM API gateway, based on One API by JustSong.")
+	fmt.Println("Copyright (C) 2023 JustSong, Copyright (C) 2026 Saxon0710. Licensed under the MIT License.")
+	fmt.Println("GitHub: https://github.com/Saxon0710/ai-hub")
+	fmt.Println("Usage: ai-hub [--port <port>] [--log-dir <log directory>] [--version] [--help]")
 }
 
 func Init() {
