@@ -22,8 +22,11 @@ services:
       - SQL_DSN=${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(db:3306)/${MYSQL_DATABASE}
       - REDIS_CONN_STRING=redis://redis
       - SESSION_SECRET=${SESSION_SECRET} # 多节点部署时所有节点必须一致
+      - THEME=berry # 镜像内仅构建 berry 主题
       - MEMORY_CACHE_ENABLED=true
       - TZ=Asia/Shanghai
+      # 注意：同时设置 REDIS_CONN_STRING 与 SYNC_FREQUENCY 时 Redis 才会启用
+      - SYNC_FREQUENCY=60
       # ---- 渠道维护：定期测活并自动禁用失败渠道（单位：分钟，0 关闭）----
       # - CHANNEL_TEST_FREQUENCY=1440
       # - CHANNEL_UPDATE_FREQUENCY=1440
@@ -32,7 +35,6 @@ services:
       # - GLOBAL_WEB_RATE_LIMIT=0
       # ---- 多机部署从节点 ----
       # - NODE_TYPE=slave
-      # - SYNC_FREQUENCY=60
     depends_on:
       db:
         condition: service_healthy

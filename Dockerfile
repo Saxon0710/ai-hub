@@ -7,7 +7,7 @@ COPY ./web .
 # 仅构建 berry 主题（平台选定主题）；如需其他主题，参照下行自行追加
 RUN npm install --prefix /web/berry
 
-RUN DISABLE_ESLINT_PLUGIN='true' REACT_APP_VERSION=$(cat ./VERSION) npm run build --prefix /web/berry
+RUN mkdir -p /web/build && DISABLE_ESLINT_PLUGIN='true' REACT_APP_VERSION=$(cat ./VERSION) npm run build --prefix /web/berry
 
 FROM golang:alpine AS builder2
 

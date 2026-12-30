@@ -1,0 +1,15 @@
+# 构建上下文剔除：依赖、本地构建产物、数据库、日志与密钥等
+.git
+web/*/node_modules
+web/*/build
+web/build
+one-api
+one-api.exe
+*.exe
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+logs
+data
+.env
