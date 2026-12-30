@@ -72,6 +72,14 @@ func InitOptionMap() {
 	config.OptionMap["CompletionRatio"] = billingratio.CompletionRatio2JSONString()
 	config.OptionMap["TopUpLink"] = config.TopUpLink
 	config.OptionMap["ChatLink"] = config.ChatLink
+	config.OptionMap["PayEpayEnabled"] = strconv.FormatBool(config.PayEpayEnabled)
+	config.OptionMap["PayEpayAddress"] = config.PayEpayAddress
+	config.OptionMap["PayEpayPid"] = config.PayEpayPid
+	config.OptionMap["PayEpaySecret"] = config.PayEpaySecret
+	config.OptionMap["PayEpayMethods"] = config.PayEpayMethods
+	config.OptionMap["PayPrice"] = strconv.FormatFloat(config.PayPrice, 'f', -1, 64)
+	config.OptionMap["MinTopUp"] = strconv.FormatFloat(config.MinTopUp, 'f', -1, 64)
+	config.OptionMap["MaxTopUp"] = strconv.FormatFloat(config.MaxTopUp, 'f', -1, 64)
 	config.OptionMap["QuotaPerUnit"] = strconv.FormatFloat(config.QuotaPerUnit, 'f', -1, 64)
 	config.OptionMap["RetryTimes"] = strconv.Itoa(config.RetryTimes)
 	config.OptionMap["Theme"] = config.Theme
@@ -153,6 +161,8 @@ func updateOptionMap(key string, value string) (err error) {
 			config.DisplayInCurrencyEnabled = boolValue
 		case "DisplayTokenStatEnabled":
 			config.DisplayTokenStatEnabled = boolValue
+		case "PayEpayEnabled":
+			config.PayEpayEnabled = boolValue
 		}
 	}
 	switch key {
@@ -233,6 +243,20 @@ func updateOptionMap(key string, value string) (err error) {
 		config.TopUpLink = value
 	case "ChatLink":
 		config.ChatLink = value
+	case "PayEpayAddress":
+		config.PayEpayAddress = value
+	case "PayEpayPid":
+		config.PayEpayPid = value
+	case "PayEpaySecret":
+		config.PayEpaySecret = value
+	case "PayEpayMethods":
+		config.PayEpayMethods = value
+	case "PayPrice":
+		config.PayPrice, _ = strconv.ParseFloat(value, 64)
+	case "MinTopUp":
+		config.MinTopUp, _ = strconv.ParseFloat(value, 64)
+	case "MaxTopUp":
+		config.MaxTopUp, _ = strconv.ParseFloat(value, 64)
 	case "ChannelDisableThreshold":
 		config.ChannelDisableThreshold, _ = strconv.ParseFloat(value, 64)
 	case "QuotaPerUnit":

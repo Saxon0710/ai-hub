@@ -22,6 +22,16 @@ var QuotaPerUnit = 500 * 1000.0 // $0.002 / 1K tokens
 var DisplayInCurrencyEnabled = true
 var DisplayTokenStatEnabled = true
 
+// 在线支付（易支付）
+var PayEpayEnabled = false
+var PayEpayAddress = ""             // 易支付网关地址，如 https://pay.example.com
+var PayEpayPid = ""                 // 商户 ID
+var PayEpaySecret = ""              // 商户密钥，不返回前端
+var PayEpayMethods = "alipay,wxpay" // 开放的支付方式，逗号分隔
+var PayPrice = 7.0                  // 充值价格：每 $1 额度售价（元）
+var MinTopUp = 1.0                  // 单次充值最低金额（元）
+var MaxTopUp = 1000.0               // 单次充值最高金额（元）
+
 // Any options with "Secret", "Token" in its key won't be return by GetOptions
 
 var SessionSecret = uuid.New().String()

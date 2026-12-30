@@ -30,6 +30,10 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.GET("/oauth/wechat/bind", middleware.CriticalRateLimit(), middleware.UserAuth(), auth.WeChatBind)
 		apiRouter.GET("/oauth/email/bind", middleware.CriticalRateLimit(), middleware.UserAuth(), controller.EmailBind)
 		apiRouter.POST("/topup", middleware.AdminAuth(), controller.AdminTopUp)
+		// 在线支付：下单需登录；回调由支付平台服务器发起，无用户态
+		apiRouter.POST("/pay/epay", middleware.UserAuth(), controller.RequestEpay)
+		apiRouter.GET("/pay/epay/notify", controller.EpayNotify)
+		apiRouter.POST("/pay/epay/notify", controller.EpayNotify)
 
 		userRoute := apiRouter.Group("/user")
 		{
@@ -47,6 +51,7 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.GET("/token", controller.GenerateAccessToken)
 				selfRoute.GET("/aff", controller.GetAffCode)
 				selfRoute.POST("/topup", controller.TopUp)
+				selfRoute.GET("/topup/order", controller.GetUserTopUpOrder)
 				selfRoute.GET("/available_models", controller.GetUserAvailableModels)
 			}
 

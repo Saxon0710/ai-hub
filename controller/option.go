@@ -3,6 +3,7 @@ package controller
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/songquanpeng/one-api/common/config"
@@ -82,6 +83,31 @@ func UpdateOption(c *gin.Context) {
 			c.JSON(http.StatusOK, gin.H{
 				"success": false,
 				"message": "无法启用 Turnstile 校验，请先填入 Turnstile 校验相关配置信息！",
+			})
+			return
+		}
+	case "PayEpayEnabled":
+		if option.Value == "true" && (config.PayEpayAddress == "" || config.PayEpayPid == "" || config.PayEpaySecret == "") {
+			c.JSON(http.StatusOK, gin.H{
+				"success": false,
+				"message": "无法启用在线支付，请先填写易支付网关地址、商户 ID 和商户密钥！",
+			})
+			return
+		}
+	case "PayPrice":
+		price, err := strconv.ParseFloat(option.Value, 64)
+		if err != nil || price <= 0 {
+			c.JSON(http.StatusOK, gin.H{
+				"success": false,
+				"message": "充值价格必须为正数",
+			})
+			return
+		}
+	case "MinTopUp", "MaxTopUp":
+		if amount, err := strconv.ParseFloat(option.Value, 64); err != nil || amount < 0 {
+			c.JSON(http.StatusOK, gin.H{
+				"success": false,
+				"message": "充值金额限制必须为非负数",
 			})
 			return
 		}

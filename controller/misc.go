@@ -44,6 +44,11 @@ func GetStatus(c *gin.Context) {
 			"oidc_authorization_endpoint": config.OidcAuthorizationEndpoint,
 			"oidc_token_endpoint":         config.OidcTokenEndpoint,
 			"oidc_userinfo_endpoint":      config.OidcUserinfoEndpoint,
+			"pay_enabled":                 epayEnabled(),
+			"pay_methods":                 epayMethods(),
+			"pay_price":                   config.PayPrice,
+			"min_topup":                   config.MinTopUp,
+			"max_topup":                   config.MaxTopUp,
 		},
 	})
 	return

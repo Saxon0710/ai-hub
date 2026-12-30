@@ -1,19 +1,60 @@
-import { Typography, Stack, OutlinedInput, InputAdornment, Button, InputLabel, FormControl } from '@mui/material';
+import {
+  Typography,
+  Stack,
+  OutlinedInput,
+  InputAdornment,
+  Button,
+  InputLabel,
+  FormControl,
+  TextField,
+  ToggleButtonGroup,
+  ToggleButton
+} from '@mui/material';
 import { IconWallet } from '@tabler/icons-react';
 import { useTheme } from '@mui/material/styles';
+import { useSelector } from 'react-redux';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import SubCard from 'ui-component/cards/SubCard';
 import UserCard from 'ui-component/cards/UserCard';
 
 import { API } from 'utils/api';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { showError, showInfo, showSuccess, renderQuota } from 'utils/common';
+
+const PAY_METHOD_NAMES = { alipay: '支付宝', wxpay: '微信支付', qqpay: 'QQ 钱包' };
+const QUICK_AMOUNTS = [10, 50, 100, 500];
+// 支付回跳时异步通知可能略晚于页面跳转，轮询几次确认结果
+const ORDER_POLL_TIMES = 5;
+const ORDER_POLL_INTERVAL_MS = 1000;
 
 const TopupCard = () => {
   const theme = useTheme();
+  const siteInfo = useSelector((state) => state.siteInfo);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [redemptionCode, setRedemptionCode] = useState('');
   const [topUpLink, setTopUpLink] = useState('');
   const [userQuota, setUserQuota] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [amount, setAmount] = useState('');
+  const [payMethod, setPayMethod] = useState('');
+  const [isPaying, setIsPaying] = useState(false);
+
+  const payEnabled = !!siteInfo?.pay_enabled;
+  const payMethods = useMemo(() => siteInfo?.pay_methods || [], [siteInfo]);
+  const payPrice = parseFloat(siteInfo?.pay_price) || 0;
+  const minTopup = parseFloat(siteInfo?.min_topup) || 0;
+  const maxTopup = parseFloat(siteInfo?.max_topup) || 0;
+  const quotaPerUnit = parseFloat(siteInfo?.quota_per_unit) || 500000;
+
+  const amountNumber = parseFloat(amount) || 0;
+  const creditedQuota = payPrice > 0 ? (amountNumber / payPrice) * quotaPerUnit : 0;
+
+  useEffect(() => {
+    if (payMethods.length > 0 && !payMethods.includes(payMethod)) {
+      setPayMethod(payMethods[0]);
+    }
+  }, [payMethods, payMethod]);
 
   const topUp = async () => {
     if (redemptionCode === '') {
@@ -50,6 +91,68 @@ const TopupCard = () => {
     window.open(topUpLink, '_blank');
   };
 
+  const pay = async () => {
+    if (!(amountNumber > 0)) {
+      showInfo('请输入充值金额！');
+      return;
+    }
+    if (amountNumber < minTopup || amountNumber > maxTopup) {
+      showError(`充值金额需在 ${minTopup} 元到 ${maxTopup} 元之间`);
+      return;
+    }
+    if (!payMethod) {
+      showInfo('请选择支付方式！');
+      return;
+    }
+    setIsPaying(true);
+    try {
+      const res = await API.post('/api/pay/epay', {
+        money: amountNumber,
+        pay_method: payMethod
+      });
+      const { success, message, data } = res.data;
+      if (!success) {
+        showError(message);
+        return;
+      }
+      // 参数已由服务端签名（商户密钥不经过前端），组装表单提交到支付网关
+      const form = document.createElement('form');
+      form.method = data.method || 'POST';
+      form.action = data.url;
+      Object.entries(data.params).forEach(([key, value]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = key;
+        input.value = value;
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
+    } catch (err) {
+      showError('请求失败');
+    } finally {
+      setIsPaying(false);
+    }
+  };
+
+  const confirmReturnedOrder = async (tradeNo) => {
+    for (let i = 0; i < ORDER_POLL_TIMES; i++) {
+      try {
+        const res = await API.get('/api/user/topup/order', { params: { trade_no: tradeNo } });
+        const { success, data } = res.data;
+        if (success && data?.status === 'success') {
+          showSuccess('支付成功，额度已到账');
+          getUserQuota().then();
+          return;
+        }
+      } catch (err) {
+        // 忽略，继续重试
+      }
+      await new Promise((resolve) => setTimeout(resolve, ORDER_POLL_INTERVAL_MS));
+    }
+    showInfo('支付结果确认中，若已扣款请稍后刷新页面查看额度');
+  };
+
   const getUserQuota = async () => {
     let res = await API.get(`/api/user/self`);
     const { success, message, data } = res.data;
@@ -61,14 +164,16 @@ const TopupCard = () => {
   };
 
   useEffect(() => {
-    let status = localStorage.getItem('siteInfo');
-    if (status) {
-      status = JSON.parse(status);
-      if (status.top_up_link) {
-        setTopUpLink(status.top_up_link);
-      }
+    if (siteInfo?.top_up_link) {
+      setTopUpLink(siteInfo.top_up_link);
     }
     getUserQuota().then();
+    const tradeNo = searchParams.get('out_trade_no');
+    if (tradeNo) {
+      // 清掉回跳参数，避免刷新时重复提示
+      navigate('/panel/topup', { replace: true });
+      confirmReturnedOrder(tradeNo);
+    }
   }, []);
 
   return (
@@ -78,10 +183,67 @@ const TopupCard = () => {
         <Typography variant="h4">当前额度:</Typography>
         <Typography variant="h4">{renderQuota(userQuota)}</Typography>
       </Stack>
+
+      {payEnabled && (
+        <SubCard
+          sx={{
+            marginTop: '40px'
+          }}
+          title="在线充值"
+          subTitle={payPrice > 0 ? `充值价格：${payPrice} 元 = $1 额度，单次 ${minTopup} - ${maxTopup} 元` : undefined}
+        >
+          <Stack spacing={3}>
+            <ToggleButtonGroup
+              value={QUICK_AMOUNTS.includes(amountNumber) ? amountNumber : null}
+              exclusive
+              onChange={(e, value) => {
+                if (value) {
+                  setAmount(String(value));
+                }
+              }}
+            >
+              {QUICK_AMOUNTS.filter((item) => item >= minTopup && item <= maxTopup).map((item) => (
+                <ToggleButton key={item} value={item}>
+                  ¥{item}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+            <TextField
+              fullWidth
+              label="充值金额（元）"
+              type="number"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              InputProps={{ inputProps: { min: minTopup, max: maxTopup, step: '0.01' } }}
+              helperText={creditedQuota > 0 ? `预计到账 ${renderQuota(creditedQuota)} 额度` : ' '}
+            />
+            <ToggleButtonGroup
+              value={payMethod}
+              exclusive
+              onChange={(e, value) => {
+                if (value) {
+                  setPayMethod(value);
+                }
+              }}
+            >
+              {payMethods.map((method) => (
+                <ToggleButton key={method} value={method}>
+                  {PAY_METHOD_NAMES[method] || method}
+                </ToggleButton>
+              ))}
+            </ToggleButtonGroup>
+            <Button variant="contained" size="large" onClick={pay} disabled={isPaying}>
+              {isPaying ? '正在跳转...' : '去支付'}
+            </Button>
+          </Stack>
+        </SubCard>
+      )}
+
       <SubCard
         sx={{
           marginTop: '40px'
         }}
+        title="兑换码充值"
       >
         <FormControl fullWidth variant="outlined">
           <InputLabel htmlFor="key">兑换码</InputLabel>
