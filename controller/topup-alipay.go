@@ -102,7 +102,7 @@ func RequestAlipay(c *gin.Context) {
 		})
 		return
 	}
-	topUp, err := model.CreateTopUp(c.GetInt(ctxkey.Id), moneyCents, amount, "alipay")
+	topUp, err := model.CreateTopUp(c.GetInt(ctxkey.Id), moneyCents, amount, "alipay_direct")
 	if err != nil {
 		logger.Errorf(c.Request.Context(), "create topup order failed: %v", err)
 		c.JSON(http.StatusOK, gin.H{

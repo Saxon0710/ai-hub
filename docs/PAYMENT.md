@@ -174,6 +174,8 @@ go test ./controller -run 'Test(RequestEpay|EpayNotify|GetUserTopUpOrder)'
 
 `url` 由服务端使用应用私钥按 RSA2 签名生成（包含 `out_trade_no`、`total_amount`、`subject`、`notify_url`、`return_url`、`timeout_express=30m`），前端直接 `window.location.href` 跳转即可。
 
+订单表的 `pay_method` 记为 `alipay_direct`（易支付通道分别记为 `alipay` / `wxpay` / `qqpay`），便于在订单记录中区分渠道。
+
 ### GET / POST /api/pay/alipay/notify（公开，支付宝服务器调用）
 
 处理流程：`alipay.ParseNotifyToBodyMap` 解析表单 → `alipay.VerifySign(支付宝公钥, 参数)` RSA2 验签 → 校验 `app_id` 为本应用 → `trade_status` 为 `TRADE_SUCCESS` / `TRADE_FINISHED` → 订单存在 → `total_amount` 与订单金额一致（分）→ `CompleteTopUp` 幂等入账并写充值日志。

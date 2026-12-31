@@ -223,7 +223,7 @@ func TestRequestAlipayCreatesOrderAndSignedURL(t *testing.T) {
 	if err != nil {
 		t.Fatalf("order not found: %v", err)
 	}
-	if order.Amount != 714285 || order.Money != 1000 || order.Status != model.TopUpStatusPending || order.PayMethod != "alipay" || order.UserId != user.Id {
+	if order.Amount != 714285 || order.Money != 1000 || order.Status != model.TopUpStatusPending || order.PayMethod != "alipay_direct" || order.UserId != user.Id {
 		t.Errorf("unexpected order: %+v", order)
 	}
 }
