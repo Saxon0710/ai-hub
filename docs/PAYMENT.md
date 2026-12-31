@@ -124,3 +124,87 @@ go test ./controller -run 'Test(RequestEpay|EpayNotify|GetUserTopUpOrder)'
 5. 生产环境确保站点启用 HTTPS，且回调地址公网可达（必要时在防火墙/反代放行 `/api/pay/epay/notify`）
 
 > 注意：`trade_status` 只接受 `TRADE_SUCCESS`；通知金额必须与下单金额一致；商户密钥请使用强随机值并妥善保管。
+
+---
+
+# 支付宝直连（gopay，电脑网站支付）
+
+除易支付聚合外，系统还集成了 [gopay](https://github.com/go-pay/gopay) 直连支付宝官方「电脑网站支付」：
+用户支付直接进入支付宝收银台，资金结算到你自己在支付宝开放平台的商户号，不经过第三方聚合平台。
+与易支付共用同一套订单模型、计费价格（`PayPrice`/`MinTopUp`/`MaxTopUp`）与幂等入账逻辑，二者可同时开启。
+
+## 前置条件
+
+- 在 [支付宝开放平台](https://open.alipay.com) 创建网页/移动应用，签约「电脑网站支付」产品
+- 使用「公钥模式」（推荐，配置最简单）：在开放平台「开发设置 → 接口加签方式」生成 **应用私钥** 与 **应用公钥**（应用公钥需上传到开放平台），并复制平台提供的 **支付宝公钥**
+- 沙箱联调：开放平台「开发工具 → 沙箱」可拿到沙箱 APPID、密钥与应用网关
+- 回调地址需公网可访问的 HTTPS 域名（`{服务器地址}/api/pay/alipay/notify`）
+
+## 配置
+
+后台「设置 → 支付设置」→「支付宝直连（gopay）」：
+
+| 配置项 | 说明 | 默认 |
+|---|---|---|
+| `PayAlipayEnabled` | 是否启用支付宝直连；启用前要求已填好三项密钥信息，且会校验应用私钥可解析 | false |
+| `PayAlipayAppId` | 支付宝开放平台应用 APPID | 空 |
+| `PayAlipayPrivateKey` | **应用私钥**（PKCS1 或 PKCS8，纯 base64 或带 PEM 头尾均可）；敏感字段，`/api/option/` 不返回 | 空 |
+| `PayAlipayPublicKey` | **支付宝公钥**（非应用公钥，用于异步通知验签；纯 base64 或 PEM 均可） | 空 |
+| `PayAlipayIsProduction` | `true`=正式环境（openapi.alipay.com），`false`=沙箱环境 | true |
+
+「设置 → 系统设置 → 服务器地址」同样用于拼回调地址：`{服务器地址}/api/pay/alipay/notify`、回跳 `/panel/topup`。
+
+## 接口
+
+### POST /api/pay/alipay（需登录）
+
+请求体：`{ "money": 10 }`（单位元，校验范围同易支付）。
+
+响应：
+
+```json
+{
+  "success": true,
+  "data": {
+    "trade_no": "3af431aa698d4d88aab8ef3dcfec6683",
+    "url": "https://openapi.alipay.com/gateway.do?app_id=...&method=alipay.trade.page.pay&...&sign=..."
+  }
+}
+```
+
+`url` 由服务端使用应用私钥按 RSA2 签名生成（包含 `out_trade_no`、`total_amount`、`subject`、`notify_url`、`return_url`、`timeout_express=30m`），前端直接 `window.location.href` 跳转即可。
+
+### GET / POST /api/pay/alipay/notify（公开，支付宝服务器调用）
+
+处理流程：`alipay.ParseNotifyToBodyMap` 解析表单 → `alipay.VerifySign(支付宝公钥, 参数)` RSA2 验签 → 校验 `app_id` 为本应用 → `trade_status` 为 `TRADE_SUCCESS` / `TRADE_FINISHED` → 订单存在 → `total_amount` 与订单金额一致（分）→ `CompleteTopUp` 幂等入账并写充值日志。
+
+- 成功响应纯文本 `success`（支付宝要求，无换行）；校验失败响应 `fail`（支付宝会重试），订单保持 `pending`
+- 重复通知幂等，仅首次到账
+
+### 前端行为
+
+- `/api/status` 返回 `pay_alipay_enabled`，充值页「在线充值」区块出现「支付宝直连」支付方式
+- 回跳 `/panel/topup?out_trade_no=...` 后复用现有订单轮询确认到账
+
+## 测试
+
+```bash
+# 支付宝直连集成测试（测试内生成 RSA 密钥对，验证下单签名、回调验签、金额校验、幂等）
+go test ./controller -run 'TestRequestAlipay|TestAlipayNotify'
+```
+
+## 上线步骤（支付宝直连）
+
+1. 在开放平台创建应用 → 签约「电脑网站支付」→ 配置 RSA2 公钥模式，取得 APPID、应用私钥、支付宝公钥
+2. 后台「支付设置 → 支付宝直连」填入 APPID / 应用私钥 / 支付宝公钥，按环境勾选「使用正式环境」，保存
+3. 「系统设置 → 服务器地址」填公网 HTTPS 地址（如 `https://hub.example.com`）
+4. 勾选「启用支付宝直连」→ 保存
+5. 先小额（如 0.01 元）下单验证：跳转支付宝收银台 → 付款 → 回跳充值页显示到账 → 日志有充值记录
+
+## 注意事项
+
+- 应用私钥仅保存在服务端 Option 表，接口不会返回给前端；请勿提交到代码仓库
+- 回调验签使用「支付宝公钥」，不要把「应用公钥」填到该处，否则通知全部验签失败
+- 沙箱环境仅用于开发联调（使用沙箱 APPID/密钥并把「使用正式环境」取消勾选）
+- 支付成功但回调丢失的订单会停留在 `pending`，可在日志中按订单号排查；后续可扩展主动查单/对账（`alipay.trade.query`）
+

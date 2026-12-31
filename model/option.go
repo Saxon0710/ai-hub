@@ -80,6 +80,11 @@ func InitOptionMap() {
 	config.OptionMap["PayPrice"] = strconv.FormatFloat(config.PayPrice, 'f', -1, 64)
 	config.OptionMap["MinTopUp"] = strconv.FormatFloat(config.MinTopUp, 'f', -1, 64)
 	config.OptionMap["MaxTopUp"] = strconv.FormatFloat(config.MaxTopUp, 'f', -1, 64)
+	config.OptionMap["PayAlipayEnabled"] = strconv.FormatBool(config.PayAlipayEnabled)
+	config.OptionMap["PayAlipayAppId"] = config.PayAlipayAppId
+	config.OptionMap["PayAlipayPrivateKey"] = config.PayAlipayPrivateKey
+	config.OptionMap["PayAlipayPublicKey"] = config.PayAlipayPublicKey
+	config.OptionMap["PayAlipayIsProduction"] = strconv.FormatBool(config.PayAlipayIsProduction)
 	config.OptionMap["QuotaPerUnit"] = strconv.FormatFloat(config.QuotaPerUnit, 'f', -1, 64)
 	config.OptionMap["RetryTimes"] = strconv.Itoa(config.RetryTimes)
 	config.OptionMap["Theme"] = config.Theme
@@ -163,6 +168,8 @@ func updateOptionMap(key string, value string) (err error) {
 			config.DisplayTokenStatEnabled = boolValue
 		case "PayEpayEnabled":
 			config.PayEpayEnabled = boolValue
+		case "PayAlipayEnabled":
+			config.PayAlipayEnabled = boolValue
 		}
 	}
 	switch key {
@@ -257,6 +264,14 @@ func updateOptionMap(key string, value string) (err error) {
 		config.MinTopUp, _ = strconv.ParseFloat(value, 64)
 	case "MaxTopUp":
 		config.MaxTopUp, _ = strconv.ParseFloat(value, 64)
+	case "PayAlipayAppId":
+		config.PayAlipayAppId = value
+	case "PayAlipayPrivateKey":
+		config.PayAlipayPrivateKey = value
+	case "PayAlipayPublicKey":
+		config.PayAlipayPublicKey = value
+	case "PayAlipayIsProduction":
+		config.PayAlipayIsProduction = value == "true"
 	case "ChannelDisableThreshold":
 		config.ChannelDisableThreshold, _ = strconv.ParseFloat(value, 64)
 	case "QuotaPerUnit":

@@ -32,6 +32,13 @@ var PayPrice = 7.0                  // 充值价格：每 $1 额度售价（元�
 var MinTopUp = 1.0                  // 单次充值最低金额（元）
 var MaxTopUp = 1000.0               // 单次充值最高金额（元）
 
+// 支付宝直连（gopay，电脑网站支付）
+var PayAlipayEnabled = false
+var PayAlipayAppId = ""          // 支付宝开放平台应用 APPID
+var PayAlipayPrivateKey = ""     // 应用私钥（PKCS1/PKCS8 base64 或 PEM），敏感，不返回前端
+var PayAlipayPublicKey = ""      // 支付宝公钥（异步通知验签用）
+var PayAlipayIsProduction = true // true=正式环境，false=沙箱环境
+
 // Any options with "Secret", "Token" in its key won't be return by GetOptions
 
 var SessionSecret = uuid.New().String()

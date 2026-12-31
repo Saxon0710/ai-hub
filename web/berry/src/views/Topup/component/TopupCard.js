@@ -21,7 +21,7 @@ import { API } from 'utils/api';
 import React, { useEffect, useMemo, useState } from 'react';
 import { showError, showInfo, showSuccess, renderQuota } from 'utils/common';
 
-const PAY_METHOD_NAMES = { alipay: '支付宝', wxpay: '微信支付', qqpay: 'QQ 钱包' };
+const PAY_METHOD_NAMES = { alipay: '支付宝', wxpay: '微信支付', qqpay: 'QQ 钱包', alipay_direct: '支付宝直连' };
 const QUICK_AMOUNTS = [10, 50, 100, 500];
 // 支付回跳时异步通知可能略晚于页面跳转，轮询几次确认结果
 const ORDER_POLL_TIMES = 5;
@@ -40,8 +40,16 @@ const TopupCard = () => {
   const [payMethod, setPayMethod] = useState('');
   const [isPaying, setIsPaying] = useState(false);
 
-  const payEnabled = !!siteInfo?.pay_enabled;
-  const payMethods = useMemo(() => siteInfo?.pay_methods || [], [siteInfo]);
+  const epayEnabled = !!siteInfo?.pay_enabled;
+  const alipayDirectEnabled = !!siteInfo?.pay_alipay_enabled;
+  const payEnabled = epayEnabled || alipayDirectEnabled;
+  const payMethods = useMemo(() => {
+    const methods = epayEnabled ? [...(siteInfo?.pay_methods || [])] : [];
+    if (alipayDirectEnabled) {
+      methods.push('alipay_direct');
+    }
+    return methods;
+  }, [siteInfo, epayEnabled, alipayDirectEnabled]);
   const payPrice = parseFloat(siteInfo?.pay_price) || 0;
   const minTopup = parseFloat(siteInfo?.min_topup) || 0;
   const maxTopup = parseFloat(siteInfo?.max_topup) || 0;
@@ -106,6 +114,19 @@ const TopupCard = () => {
     }
     setIsPaying(true);
     try {
+      if (payMethod === 'alipay_direct') {
+        // 支付宝直连（电脑网站支付）：服务端返回已签名的跳转地址，直接跳转支付宝收银台
+        const res = await API.post('/api/pay/alipay', {
+          money: amountNumber
+        });
+        const { success, message, data } = res.data;
+        if (!success) {
+          showError(message);
+          return;
+        }
+        window.location.href = data.url;
+        return;
+      }
       const res = await API.post('/api/pay/epay', {
         money: amountNumber,
         pay_method: payMethod

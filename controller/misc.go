@@ -45,6 +45,7 @@ func GetStatus(c *gin.Context) {
 			"oidc_token_endpoint":         config.OidcTokenEndpoint,
 			"oidc_userinfo_endpoint":      config.OidcUserinfoEndpoint,
 			"pay_enabled":                 epayEnabled(),
+			"pay_alipay_enabled":          alipayEnabled(),
 			"pay_methods":                 epayMethods(),
 			"pay_price":                   config.PayPrice,
 			"min_topup":                   config.MinTopUp,

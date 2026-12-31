@@ -34,6 +34,10 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.POST("/pay/epay", middleware.UserAuth(), controller.RequestEpay)
 		apiRouter.GET("/pay/epay/notify", controller.EpayNotify)
 		apiRouter.POST("/pay/epay/notify", controller.EpayNotify)
+		// 支付宝直连（gopay）
+		apiRouter.POST("/pay/alipay", middleware.UserAuth(), controller.RequestAlipay)
+		apiRouter.GET("/pay/alipay/notify", controller.AlipayNotify)
+		apiRouter.POST("/pay/alipay/notify", controller.AlipayNotify)
 
 		userRoute := apiRouter.Group("/user")
 		{

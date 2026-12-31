@@ -13,7 +13,7 @@ AI Hub is a fork of [One API](https://github.com/songquanpeng/one-api) (MIT). It
 - **Channel management**: multi-channel load balancing (priority + random), batch multi-key import, scheduled health checks, auto-disable / auto-enable on failure, model mapping, system prompt
 - **Tokens & billing**: model ratio × completion ratio × group ratio; token quota, expiry, model whitelist, IP restriction; 2025-generation model prices included
 - **Users**: sign-up / login / referral rewards; optional GitHub, Lark, OIDC and WeChat OAuth
-- **Online top-up**: rainbow-epay compatible payment gateway (Alipay / WeChat / QQ Wallet) with signature verification, idempotent callback and order query; redemption codes retained
+- **Online top-up**: rainbow-epay compatible payment gateway (Alipay / WeChat / QQ Wallet) plus direct Alipay page-pay via gopay, with signature verification, idempotent callback and order query; redemption codes retained
 - **Admin console**: dashboard, channel / token / log / redemption / user management, operation / system / payment settings
 - **Easy deployment**: single binary (frontend embedded) or Docker Compose (app + MySQL + Redis)
 

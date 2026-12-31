@@ -18,7 +18,7 @@ func GetOptions(c *gin.Context) {
 	var options []*model.Option
 	config.OptionMapRWMutex.Lock()
 	for k, v := range config.OptionMap {
-		if strings.HasSuffix(k, "Token") || strings.HasSuffix(k, "Secret") {
+		if strings.HasSuffix(k, "Token") || strings.HasSuffix(k, "Secret") || strings.HasSuffix(k, "PrivateKey") {
 			continue
 		}
 		options = append(options, &model.Option{
@@ -93,6 +93,23 @@ func UpdateOption(c *gin.Context) {
 				"message": "无法启用在线支付，请先填写易支付网关地址、商户 ID 和商户密钥！",
 			})
 			return
+		}
+	case "PayAlipayEnabled":
+		if option.Value == "true" {
+			if config.PayAlipayAppId == "" || config.PayAlipayPrivateKey == "" || config.PayAlipayPublicKey == "" {
+				c.JSON(http.StatusOK, gin.H{
+					"success": false,
+					"message": "无法启用支付宝直连，请先填写 AppID、应用私钥和支付宝公钥！",
+				})
+				return
+			}
+			if _, err := newAlipayClient(); err != nil {
+				c.JSON(http.StatusOK, gin.H{
+					"success": false,
+					"message": "支付宝应用私钥格式无效，请检查后重试！",
+				})
+				return
+			}
 		}
 	case "PayPrice":
 		price, err := strconv.ParseFloat(option.Value, 64)
